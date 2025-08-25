@@ -247,8 +247,8 @@ Bu proje MIT lisansı altında lisanslanmıştır.
 
 ## 📧 İletişim
 
-Proje sahibi: [İsminiz]
-E-posta: [E-posta adresiniz]
+Proje sahibi: Veli Keçeci
+E-posta: info@velikececi.com
 
 ---
 
