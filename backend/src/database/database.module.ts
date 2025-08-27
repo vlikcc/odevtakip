@@ -1,7 +1,21 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import * as entities from '../entities';
+import {
+  User,
+  Teacher,
+  Student,
+  Parent,
+  Class,
+  Enrollment,
+  StudentParent,
+  Assignment,
+  AssignmentTarget,
+  Submission,
+  ParentAck,
+  Notification,
+  AuditLog
+} from '../entities';
 
 @Module({
   imports: [
@@ -9,15 +23,29 @@ import * as entities from '../entities';
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
         type: 'postgres',
-        host: configService.get<string>('DB_HOST', 'localhost'),
-        port: configService.get<number>('DB_PORT', 5432),
-        username: configService.get<string>('DB_USERNAME', 'postgres'),
-        password: configService.get<string>('DB_PASSWORD', 'password'),
-        database: configService.get<string>('DB_DATABASE', 'odev_takip'),
-        entities: Object.values(entities),
-        synchronize: configService.get<boolean>('DB_SYNCHRONIZE', false), // Use migrations in production
-        logging: configService.get<boolean>('DB_LOGGING', false),
-        ssl: configService.get<boolean>('DB_SSL', false),
+        host: 'localhost',
+        port: 5432,
+        username: 'postgres',
+        password: '', // veya şifrenizi buraya yazın
+        database: 'odev_takip',
+        entities: [
+          User,
+          Teacher,
+          Student,
+          Parent,
+          Class,
+          Enrollment,
+          StudentParent,
+          Assignment,
+          AssignmentTarget,
+          Submission,
+          ParentAck,
+          Notification,
+          AuditLog
+        ],
+        synchronize: true,
+        logging: false,
+        ssl: false,
         migrations: ['src/migrations/*.ts'],
         migrationsRun: false,
       }),

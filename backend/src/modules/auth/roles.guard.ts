@@ -1,14 +1,10 @@
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { SetMetadata } from '@nestjs/common';
 import { User, UserRole } from '../../entities';
 
 export const ROLES_KEY = 'roles';
-export const Roles = (...roles: UserRole[]) => {
-  return (target: any, propertyKey?: string, descriptor?: PropertyDescriptor) => {
-    Reflector.createDecorator<UserRole[]>(ROLES_KEY)(target, propertyKey, descriptor);
-    Reflect.defineMetadata(ROLES_KEY, roles, target, propertyKey || '');
-  };
-};
+export const Roles = (...roles: UserRole[]) => SetMetadata(ROLES_KEY, roles);
 
 @Injectable()
 export class RolesGuard implements CanActivate {

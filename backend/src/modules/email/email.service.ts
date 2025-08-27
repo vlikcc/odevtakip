@@ -25,7 +25,7 @@ export class EmailService {
   }
 
   private initializeTransporter() {
-    this.transporter = nodemailer.createTransporter({
+    this.transporter = nodemailer.createTransport({
       host: this.configService.get<string>('EMAIL_HOST', 'smtp.gmail.com'),
       port: this.configService.get<number>('EMAIL_PORT', 587),
       secure: false, // true for 465, false for other ports
@@ -41,7 +41,7 @@ export class EmailService {
       const fromEmail = this.configService.get<string>('EMAIL_FROM') ||
                        this.configService.get<string>('EMAIL_USER', 'noreply@example.com');
 
-      mailOptions = {
+      const mailOptions = {
         from: fromEmail,
         to,
         subject: template.subject,

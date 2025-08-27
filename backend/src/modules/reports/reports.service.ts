@@ -75,21 +75,24 @@ export class ReportsService {
 
     // Apply user-specific filters
     if (currentUser.role === UserRole.TEACHER) {
-      whereCondition.creatorTeacherId = currentUser.teacher?.id;
+      if (currentUser.teacher?.id) {
+        whereCondition.creatorTeacherId = currentUser.teacher.id;
+      } else {
+        // Teacher not found, return empty stats
+        return {
+          totalAssignments: 0,
+          submittedAssignments: 0,
+          pendingAssignments: 0,
+          overdueAssignments: 0,
+          submissionRate: 0,
+          overdueRate: 0,
+        };
+      }
     } else if (currentUser.role === UserRole.STUDENT) {
       // Students can only see assignments they're targeted to
       const studentId = currentUser.student?.id;
-      const assignments = await this.assignmentRepository.query(`
-        SELECT DISTINCT a.id
-        FROM assignments a
-        LEFT JOIN assignment_targets at ON at.assignmentId = a.id
-        LEFT JOIN classes c ON c.id = a.classId
-        LEFT JOIN enrollments e ON e.classId = c.id
-        WHERE (at.studentId = $1 OR e.studentId = $1)
-        AND a.visibilityScope IN ('selected_students', 'class')
-      `, [studentId]);
-
-      if (assignments.length === 0) {
+      if (!studentId) {
+        // Student not found, return empty stats
         return {
           totalAssignments: 0,
           submittedAssignments: 0,
@@ -100,7 +103,40 @@ export class ReportsService {
         };
       }
 
-      whereCondition.id = assignments.map(a => a.id);
+      try {
+        const assignments = await this.assignmentRepository.query(`
+          SELECT DISTINCT a.id
+          FROM assignments a
+          LEFT JOIN assignment_targets at ON at."assignmentId" = a.id
+          LEFT JOIN classes c ON c.id = a.classId
+          LEFT JOIN enrollments e ON e.classId = c.id
+          WHERE (at."studentId" = $1 OR e."studentId" = $1)
+          AND a."visibilityScope" IN ('selected_students', 'class')
+        `, [studentId]);
+
+        if (assignments.length === 0) {
+          return {
+            totalAssignments: 0,
+            submittedAssignments: 0,
+            pendingAssignments: 0,
+            overdueAssignments: 0,
+            submissionRate: 0,
+            overdueRate: 0,
+          };
+        }
+
+        whereCondition.id = assignments.map(a => a.id);
+      } catch (error) {
+        console.error('Error fetching student assignments:', error);
+        return {
+          totalAssignments: 0,
+          submittedAssignments: 0,
+          pendingAssignments: 0,
+          overdueAssignments: 0,
+          submissionRate: 0,
+          overdueRate: 0,
+        };
+      }
     }
 
     // Get total assignments
@@ -126,7 +162,7 @@ export class ReportsService {
         COUNT(CASE WHEN s.status = 'pending' OR s.status IS NULL THEN 1 END) as pending,
         COUNT(CASE WHEN s.submittedAt > a.dueAt THEN 1 END) as overdue
       FROM assignments a
-      LEFT JOIN submissions s ON s.assignmentId = a.id
+      LEFT JOIN submissions s ON s."assignmentId" = a.id
       WHERE a.id IN (
         SELECT id FROM assignments WHERE ${Object.keys(whereCondition).length > 0 ? Object.keys(whereCondition).map(key => `${key} = ?`).join(' AND ') : '1=1'}
       )
@@ -183,11 +219,11 @@ export class ReportsService {
       const parentAckStats = await this.parentAckRepository.query(`
         SELECT COUNT(DISTINCT pa.id) as ackCount
         FROM assignments a
-        LEFT JOIN parent_acks pa ON pa.assignmentId = a.id
+        LEFT JOIN parent_acks pa ON pa."assignmentId" = a.id
         WHERE a.classId = $1 OR a.id IN (
-          SELECT at.assignmentId
+          SELECT at."assignmentId"
           FROM assignment_targets at
-          INNER JOIN enrollments e ON e.studentId = at.studentId
+          INNER JOIN enrollments e ON e."studentId" = at."studentId"
           WHERE e.classId = $1
         )
       `, [classEntity.id]);
@@ -239,19 +275,19 @@ export class ReportsService {
       const assignments = await this.assignmentRepository.query(`
         SELECT DISTINCT a.id, a.title, a.dueAt
         FROM assignments a
-        LEFT JOIN assignment_targets at ON at.assignmentId = a.id
+        LEFT JOIN assignment_targets at ON at."assignmentId" = a.id
         LEFT JOIN classes c ON c.id = a.classId
         LEFT JOIN enrollments e ON e.classId = c.id
-        WHERE (at.studentId = $1 OR e.studentId = $1)
+        WHERE (at."studentId" = $1 OR e."studentId" = $1)
         AND a.creatorTeacherId = $2
-        AND a.visibilityScope IN ('selected_students', 'class')
+        AND a."visibilityScope" IN ('selected_students', 'class')
       `, [student.id, currentUser.teacher?.id]);
 
       const totalAssignments = assignments.length;
 
       if (totalAssignments === 0) {
         reports.push({
-          studentId: student.id,
+          "studentId": student.id,
           studentName: student.user.name,
           totalAssignments: 0,
           submittedAssignments: 0,
@@ -270,7 +306,7 @@ export class ReportsService {
           COUNT(CASE WHEN s.status = 'pending' OR s.status IS NULL THEN 1 END) as pending,
           COUNT(CASE WHEN s.submittedAt > a.dueAt THEN 1 END) as overdue
         FROM assignments a
-        LEFT JOIN submissions s ON s.assignmentId = a.id AND s.studentId = $1
+        LEFT JOIN submissions s ON s."assignmentId" = a.id AND s."studentId" = $1
         WHERE a.id IN (${assignments.map(a => a.id).join(',')})
       `, [student.id]);
 
@@ -289,7 +325,7 @@ export class ReportsService {
       const submissionRate = (submittedAssignments / totalAssignments) * 100;
 
       reports.push({
-        studentId: student.id,
+        "studentId": student.id,
         studentName: student.user.name,
         totalAssignments,
         submittedAssignments,
